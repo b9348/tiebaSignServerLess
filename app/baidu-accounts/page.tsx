@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Progress } from "@/components/ui/progress"
@@ -28,9 +29,13 @@ interface Quota {
 }
 
 export default function BaiduAccountsPage() {
+  const router = useRouter()
+  const searchParams = useSearchParams()
   const [accounts, setAccounts] = useState<BaiduAccount[]>([])
   const [quota, setQuota] = useState<Quota | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+
+  const currentTab = searchParams.get("tab") || "list"
 
   const fetchAccounts = async () => {
     try {
@@ -54,16 +59,24 @@ export default function BaiduAccountsPage() {
       method: "DELETE",
     })
 
+    const data = await response.json()
+
     if (!response.ok) {
-      const data = await response.json()
       throw new Error(data.error)
     }
 
     await fetchAccounts()
+    return data.message
   }
 
   const handleBindSuccess = () => {
     fetchAccounts()
+  }
+
+  const handleTabChange = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.set("tab", value)
+    router.push(`?${params.toString()}`)
   }
 
   if (isLoading) {
@@ -111,7 +124,7 @@ export default function BaiduAccountsPage() {
           </Card>
         )}
 
-        <Tabs defaultValue="list" className="space-y-6">
+        <Tabs value={currentTab} onValueChange={handleTabChange} className="space-y-6">
           <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="list">账号列表</TabsTrigger>
             <TabsTrigger value="qrcode">扫码绑定</TabsTrigger>
@@ -123,7 +136,7 @@ export default function BaiduAccountsPage() {
           </TabsContent>
 
           <TabsContent value="qrcode">
-            <QRCodeBind />
+            <QRCodeBind onSuccess={handleBindSuccess} />
           </TabsContent>
 
           <TabsContent value="manual">

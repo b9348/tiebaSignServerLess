@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Trash2, User } from "lucide-react"
@@ -15,6 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useToast } from "@/components/ui/use-toast"
 
 interface BaiduAccount {
   id: number
@@ -27,10 +28,11 @@ interface BaiduAccount {
 
 interface AccountListProps {
   accounts: BaiduAccount[]
-  onDelete: (id: number) => Promise<void>
+  onDelete: (id: number) => Promise<string | undefined>
 }
 
 export function AccountList({ accounts, onDelete }: AccountListProps) {
+  const { toast } = useToast()
   const [deleteId, setDeleteId] = useState<number | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -39,8 +41,16 @@ export function AccountList({ accounts, onDelete }: AccountListProps) {
 
     setIsDeleting(true)
     try {
-      await onDelete(deleteId)
+      const message = await onDelete(deleteId)
+      toast({
+        description: message || "删除成功",
+      })
       setDeleteId(null)
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        description: error instanceof Error ? error.message : "删除账号时发生错误",
+      })
     } finally {
       setIsDeleting(false)
     }
@@ -116,7 +126,7 @@ export function AccountList({ accounts, onDelete }: AccountListProps) {
             <AlertDialogAction
               onClick={handleDelete}
               disabled={isDeleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className={buttonVariants({ variant: "destructive" })}
             >
               {isDeleting ? "删除中..." : "确认删除"}
             </AlertDialogAction>

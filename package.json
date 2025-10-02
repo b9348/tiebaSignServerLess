@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbo",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:test": "node scripts/test-db-connection.js",
+    "db:setup": "node scripts/setup-database.js",
+    "db:create-admin": "node scripts/create-admin.js"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
@@ -23,9 +26,11 @@
     "@radix-ui/react-slot": "^1.2.3",
     "@radix-ui/react-switch": "1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
+    "@radix-ui/react-toast": "^1.2.15",
     "bcryptjs": "^2.4.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "dotenv": "^17.2.3",
     "lucide-react": "0.544.0",
     "next": "15.5.4",
     "next-auth": "^4.24.11",

@@ -12,10 +12,6 @@ export async function POST(req: Request) {
     const body = await req.json()
     const { accountId } = body
 
-    if (!accountId) {
-      return NextResponse.json({ error: "请选择百度账号" }, { status: 400 })
-    }
-
     const result = await refreshTiebaList(Number.parseInt(user.id), accountId)
 
     return NextResponse.json(result)

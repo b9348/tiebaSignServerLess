@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
   url      = env("DATABASE_URL")
 }
 
@@ -55,11 +55,11 @@ model Tieba {
   id         Int      @id @default(autoincrement())
   userId     Int      @map("uid")
   accountId  Int      @map("pid")
-  fid        Int      @default(0) @db.Integer
+  fid        Int      @default(0)
   name       String   @map("tieba") @db.VarChar(200)
   ignored    Boolean  @default(false) @map("no")
-  status     Int      @default(0) @db.Integer
-  latestDay  Int      @default(0) @map("latest") @db.SmallInt
+  status     Int      @default(0)
+  latestDay  Int      @default(0) @map("latest")
   lastError  String?  @map("last_error") @db.Text
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -80,7 +80,7 @@ model CronJob {
   disabled    Boolean  @default(false) @map("no")
   description String?  @map("desc") @db.Text
   frequency   Int      @default(0) @map("freq")
-  lastRun     Int      @default(0) @map("lastdo") @db.Integer
+  lastRun     Int      @default(0) @map("lastdo")
   log         String?  @db.Text
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -110,33 +110,98 @@ model UserOption {
   @@map("users_options")
 }
 
-// Ban List Model (云封禁)
-model BanUser {
-  id         Int      @id @default(autoincrement())
-  userId     Int      @map("uid")
-  name       String?  @db.Text
-  nameShow   String?  @map("name_show") @db.Text
-  portrait   String?  @db.Text
-  tieba      String   @db.Text
-  log        String?  @db.Text
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  @@map("ver4_ban_list")
-}
-
-// Review Log Model (云审查)
-model ReviewLog {
+// Lottery Log Model - 知道商城抽奖记录
+model LotteryLog {
   id        Int      @id @default(autoincrement())
   userId    Int      @map("uid")
-  tieba     String   @db.VarChar(200)
-  threadId  String   @map("thread_id") @db.VarChar(20)
-  postId    String   @map("post_id") @db.VarChar(20)
-  action    String   @db.VarChar(20) // delete, warn, ban
-  reason    String   @db.Text
+  accountId Int      @map("pid")
+  result    String   @db.Text
+  prize     String   @db.VarChar(255)
+  date      Int
   createdAt DateTime @default(now())
 
   @@index([userId])
-  @@index([tieba])
-  @@map("ver4_review_log")
+  @@index([accountId])
+  @@index([date])
+  @@map("lottery_log")
 }
+
+// Rank Task Model - 名人堂助攻任务
+model RankTask {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("uid")
+  accountId Int      @map("pid")
+  tiebaName String   @map("tieba") @db.VarChar(255)
+  tiebaFid  String   @map("fid") @db.VarChar(15)
+  nid       String   @db.VarChar(15)
+  status    Int      @default(0) @db.SmallInt
+  lastRun   Int      @default(0) @map("lastdo")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([status])
+  @@map("rank_tasks")
+}
+
+// Ban List Model - 云封禁列表
+model BanList {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("uid")
+  accountId Int      @map("pid")
+  tiebaName String   @map("tieba") @db.VarChar(255)
+  tiebaFid  Int      @map("fid")
+  targetUid String   @map("target_uid") @db.VarChar(20)
+  reason    String   @db.VarChar(255)
+  day       Int      @default(1) @db.SmallInt
+  status    Int      @default(0) @db.SmallInt
+  log       String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([status])
+  @@map("ban_list")
+}
+
+// Review Rule Model - 云审查规则
+model ReviewRule {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @map("uid")
+  accountId Int      @map("pid")
+  tiebaName String   @map("tieba") @db.VarChar(255)
+  tiebaFid  Int      @map("fid")
+  keyword   String   @db.VarChar(255)
+  action    String   @db.VarChar(20) // delete, hide, ban
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([enabled])
+  @@map("review_rules")
+}
+
+// Review Log Model - 云审查日志
+model ReviewLog {
+  id        Int      @id @default(autoincrement())
+  ruleId    Int      @map("rule_id")
+  userId    Int      @map("uid")
+  tiebaName String   @map("tieba") @db.VarChar(255)
+  threadId  String   @map("thread_id") @db.VarChar(20)
+  postId    String   @map("post_id") @db.VarChar(20)
+  content   String   @db.Text
+  action    String   @db.VarChar(20)
+  result    String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([ruleId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("review_logs")
+}
+
+

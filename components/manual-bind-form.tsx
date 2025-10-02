@@ -10,12 +10,14 @@ import { Textarea } from "@/components/ui/textarea"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Loader2, Info } from "lucide-react"
+import { useToast } from "@/components/ui/use-toast"
 
 interface ManualBindFormProps {
   onSuccess: () => void
 }
 
 export function ManualBindForm({ onSuccess }: ManualBindFormProps) {
+  const { toast } = useToast()
   const [error, setError] = useState<string>("")
   const [isLoading, setIsLoading] = useState(false)
 
@@ -45,6 +47,10 @@ export function ManualBindForm({ onSuccess }: ManualBindFormProps) {
         setError(result.error || "绑定失败")
         return
       }
+
+      toast({
+        description: result.message || "绑定成功",
+      })
 
       reset()
       onSuccess()

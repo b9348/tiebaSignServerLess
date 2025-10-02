@@ -72,9 +72,14 @@ export async function createUser(data: { name: string; email: string; password: 
 }
 
 export async function updateUser(id: number, data: { name?: string; email?: string; role?: string }) {
+  const updateData: any = {}
+  if (data.name !== undefined) updateData.name = data.name
+  if (data.email !== undefined) updateData.email = data.email
+  if (data.role !== undefined) updateData.role = data.role
+
   return prisma.user.update({
     where: { id },
-    data,
+    data: updateData,
   })
 }
 

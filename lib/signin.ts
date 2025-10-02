@@ -8,25 +8,35 @@ interface SignInResult {
 }
 
 export async function signInTieba(
-  tiebaId: number,
+  tiebaName: string,
+  fid: number,
   bduss: string,
-  mode: string = SIGNIN_MODES.CLIENT,
+  mode: string = SIGNIN_MODES.CLIENT
 ): Promise<SignInResult> {
-  // This would call Baidu API to perform the actual sign-in
-  // For now, return mock results
-  // TODO: Implement actual Baidu API sign-in
-
   try {
-    // Mock sign-in logic - in production, call Baidu API
-    // Simulate 90% success rate
-    const success = Math.random() > 0.1
+    const { signInClient, signInMobileWeb, signInWeb } = await import("./services/baidu-api")
 
-    if (success) {
+    let result
+    switch (mode) {
+      case SIGNIN_MODES.CLIENT:
+        result = await signInClient(bduss, tiebaName, fid)
+        break
+      case SIGNIN_MODES.MOBILE_WEB:
+        result = await signInMobileWeb(bduss, tiebaName, fid)
+        break
+      case SIGNIN_MODES.WEB:
+        result = await signInWeb(bduss, tiebaName, fid)
+        break
+      default:
+        result = await signInClient(bduss, tiebaName, fid)
+    }
+
+    if (result.success) {
       return { success: true }
     } else {
       return {
         success: false,
-        error: "签到失败：网络错误",
+        error: result.errorMsg || `签到失败 (错误代码: ${result.errorCode})`,
       }
     }
   } catch (error) {
@@ -83,7 +93,7 @@ export async function performSignIn(userId: number, tiebaId?: number) {
     let lastError = ""
 
     for (const mode of modes) {
-      const result = await signInTieba(tieba.id, tieba.account.bduss, mode)
+      const result = await signInTieba(tieba.name, tieba.fid, tieba.account.bduss, mode)
 
       if (result.success) {
         signInSuccess = true

@@ -58,12 +58,22 @@ export async function executeCronJob(name: string) {
         break
 
       case "cloud-review":
-        logMessage = "云审查功能暂未实现"
+        logMessage = await executeCloudReview()
         success = true
         break
 
       case "cloud-ban":
-        logMessage = "云封禁功能暂未实现"
+        logMessage = await executeCloudBan()
+        success = true
+        break
+
+      case "lottery":
+        logMessage = await executeLottery()
+        success = true
+        break
+
+      case "rank":
+        logMessage = await executeRank()
         success = true
         break
 
@@ -121,7 +131,7 @@ async function executeRetryFailed(): Promise<string> {
 
   for (const user of users) {
     const result = await retryFailedTiebas(user.id)
-    totalRetried += result.count
+    totalRetried += result.total
   }
 
   return `重试 ${totalRetried} 个失败的贴吧`
@@ -146,4 +156,24 @@ async function executeRefreshTieba(): Promise<string> {
   }
 
   return `刷新 ${totalRefreshed} 个账号的贴吧列表`
+}
+
+async function executeCloudReview(): Promise<string> {
+  const { executeReviewCron } = await import("./services/review")
+  return await executeReviewCron()
+}
+
+async function executeCloudBan(): Promise<string> {
+  const { executeBanCron } = await import("./services/ban")
+  return await executeBanCron()
+}
+
+async function executeLottery(): Promise<string> {
+  const { executeLotteryCron } = await import("./services/lottery")
+  return await executeLotteryCron()
+}
+
+async function executeRank(): Promise<string> {
+  const { executeRankCron } = await import("./services/rank")
+  return await executeRankCron()
 }

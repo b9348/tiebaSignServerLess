@@ -63,7 +63,7 @@ export function TiebaList({ tiebas, onToggleIgnore }: TiebaListProps) {
     )
   }
 
-  if (tiebas.length === 0) {
+  if (!tiebas || tiebas.length === 0) {
     return (
       <Card>
         <CardContent className="flex flex-col items-center justify-center py-12">

@@ -20,6 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { AuthLayout } from "@/components/auth-layout"
+import { useToast } from "@/components/ui/use-toast"
 
 interface BaiduAccount {
   id: number
@@ -52,6 +53,7 @@ interface Quota {
 }
 
 export default function TiebaPage() {
+  const { toast } = useToast()
   const [accounts, setAccounts] = useState<BaiduAccount[]>([])
   const [tiebas, setTiebas] = useState<Tieba[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
@@ -87,22 +89,36 @@ export default function TiebaPage() {
   }, [selectedAccountId])
 
   const handleRefresh = async () => {
-    if (selectedAccountId === "all") {
-      alert("请选择具体的百度账号进行刷新")
-      return
-    }
-
     setIsRefreshing(true)
     try {
+      const body = selectedAccountId === "all"
+        ? {}
+        : { accountId: Number.parseInt(selectedAccountId) }
+
       const response = await fetch("/api/tieba/refresh", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accountId: Number.parseInt(selectedAccountId) }),
+        body: JSON.stringify(body),
       })
 
+      const result = await response.json()
+
       if (response.ok) {
+        toast({
+          description: result.message || "刷新成功",
+        })
         await fetchData()
+      } else {
+        toast({
+          variant: "destructive",
+          description: result.error || "刷新失败",
+        })
       }
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        description: "刷新失败，请稍后重试",
+      })
     } finally {
       setIsRefreshing(false)
     }
@@ -110,22 +126,53 @@ export default function TiebaPage() {
 
   const handleClear = async () => {
     try {
-      await fetch(`/api/tieba${selectedAccountId !== "all" ? `?accountId=${selectedAccountId}` : ""}`, {
+      const response = await fetch(`/api/tieba${selectedAccountId !== "all" ? `?accountId=${selectedAccountId}` : ""}`, {
         method: "DELETE",
       })
-      await fetchData()
-      setShowClearDialog(false)
+
+      const result = await response.json()
+
+      if (response.ok) {
+        toast({
+          description: result.message || "清空成功",
+        })
+        await fetchData()
+        setShowClearDialog(false)
+      } else {
+        toast({
+          variant: "destructive",
+          description: result.error || "清空失败",
+        })
+      }
     } catch (error) {
-      console.error("[v0] Failed to clear tiebas:", error)
+      toast({
+        variant: "destructive",
+        description: "清空失败，请稍后重试",
+      })
     }
   }
 
   const handleRetry = async () => {
     try {
-      await fetch("/api/tieba/retry", { method: "POST" })
-      await fetchData()
+      const response = await fetch("/api/tieba/retry", { method: "POST" })
+      const result = await response.json()
+
+      if (response.ok) {
+        toast({
+          description: result.message || "重签成功",
+        })
+        await fetchData()
+      } else {
+        toast({
+          variant: "destructive",
+          description: result.error || "重签失败",
+        })
+      }
     } catch (error) {
-      console.error("[v0] Failed to retry:", error)
+      toast({
+        variant: "destructive",
+        description: "重签失败，请稍后重试",
+      })
     }
   }
 

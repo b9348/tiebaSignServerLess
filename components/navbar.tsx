@@ -84,7 +84,7 @@ export function Navbar() {
             {session?.user && (
               <>
                 <div className="hidden text-sm md:block">
-                  <div className="font-medium text-foreground">{session.user.username}</div>
+                  <div className="font-medium text-foreground">{session.user.name}</div>
                   <div className="text-xs text-muted-foreground">
                     {session.user.role === "admin" ? "管理员" : session.user.role === "vip" ? "VIP用户" : "普通用户"}
                   </div>

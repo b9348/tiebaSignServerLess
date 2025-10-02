@@ -61,12 +61,28 @@ export async function createBaiduAccount(data: {
     throw new Error(`已达到百度账号数量上限 (${quota.max}个)`)
   }
 
-  // Check for duplicate portrait (if provided)
-  if (data.portrait) {
+  // Get user info from Baidu API if not provided
+  let userName = data.name || ""
+  let userPortrait = data.portrait || ""
+
+  if (!userName || !userPortrait) {
+    const { getBaiduUserInfo } = await import("./services/baidu-api")
+    const userInfo = await getBaiduUserInfo(data.bduss)
+
+    if (!userInfo) {
+      throw new Error("无法获取百度账号信息，请检查BDUSS是否正确")
+    }
+
+    userName = userInfo.nameShow || userInfo.name
+    userPortrait = userInfo.portrait
+  }
+
+  // Check for duplicate portrait
+  if (userPortrait) {
     const existing = await prisma.baiduAccount.findFirst({
       where: {
         userId: data.userId,
-        portrait: data.portrait,
+        portrait: userPortrait,
       },
     })
 
@@ -80,8 +96,8 @@ export async function createBaiduAccount(data: {
       userId: data.userId,
       bduss: data.bduss,
       stoken: data.stoken || null,
-      name: data.name || "",
-      portrait: data.portrait || "",
+      name: userName,
+      portrait: userPortrait,
     },
   })
 }
@@ -110,18 +126,21 @@ export async function validateBaiduAccount(bduss: string): Promise<{
   name?: string
   portrait?: string
 }> {
-  // This would call Baidu API to validate the account
-  // For now, return a mock response
-  // TODO: Implement actual Baidu API validation
-
   try {
-    // Mock validation - in production, call Baidu API
+    const { getBaiduUserInfo } = await import("./services/baidu-api")
+    const userInfo = await getBaiduUserInfo(bduss)
+
+    if (!userInfo) {
+      return { valid: false }
+    }
+
     return {
       valid: true,
-      name: "百度用户",
-      portrait: "mock_portrait",
+      name: userInfo.nameShow || userInfo.name,
+      portrait: userInfo.portrait,
     }
   } catch (error) {
+    console.error("[validateBaiduAccount] Error:", error)
     return { valid: false }
   }
 }
