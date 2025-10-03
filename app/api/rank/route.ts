@@ -6,6 +6,8 @@ import { z } from "zod"
 const addRankTaskSchema = z.object({
   accountId: z.number(),
   tiebaName: z.string().min(1),
+  tiebaFid: z.string().min(1),
+  nid: z.string().min(1),
 })
 
 export async function GET() {
@@ -34,9 +36,9 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json()
-    const { accountId, tiebaName } = addRankTaskSchema.parse(body)
+    const { accountId, tiebaName, tiebaFid, nid } = addRankTaskSchema.parse(body)
 
-    const result = await addRankTask(Number.parseInt(user.id), accountId, tiebaName)
+    const result = await addRankTask(Number.parseInt(user.id), accountId, tiebaName, tiebaFid, nid)
 
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 })
@@ -44,7 +46,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       message: result.message,
-      count: result.count,
     })
   } catch (error) {
     if (error instanceof z.ZodError) {

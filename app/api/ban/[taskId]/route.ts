@@ -10,7 +10,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ taskI
     }
 
     const { taskId } = await params
-    const result = await deleteBanTask(Number.parseInt(taskId))
+    const result = await deleteBanTask(Number.parseInt(user.id), Number.parseInt(taskId))
 
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 })

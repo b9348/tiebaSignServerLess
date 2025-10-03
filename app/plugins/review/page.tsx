@@ -512,15 +512,4 @@ export default function ReviewPage() {
     </AuthLayout>
   )
 }
-                  <li>仅对有权限的贴吧生效</li>
-                  <li>需要配置审查规则</li>
-                </ul>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    </AuthLayout>
-  )
-}
 

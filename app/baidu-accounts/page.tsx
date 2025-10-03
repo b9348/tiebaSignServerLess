@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -28,7 +28,7 @@ interface Quota {
   isVip: boolean
 }
 
-export default function BaiduAccountsPage() {
+function BaiduAccountsPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [accounts, setAccounts] = useState<BaiduAccount[]>([])
@@ -145,5 +145,19 @@ export default function BaiduAccountsPage() {
         </Tabs>
       </div>
     </AuthLayout>
+  )
+}
+
+export default function BaiduAccountsPage() {
+  return (
+    <Suspense fallback={
+      <AuthLayout>
+        <div className="flex min-h-[60vh] items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </div>
+      </AuthLayout>
+    }>
+      <BaiduAccountsPageContent />
+    </Suspense>
   )
 }

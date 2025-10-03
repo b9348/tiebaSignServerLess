@@ -128,18 +128,23 @@ export async function getUserBanTasks(userId: number, status?: number) {
 /**
  * 删除封禁任务
  */
-export async function deleteBanTask(userId: number, taskId: number) {
+export async function deleteBanTask(userId: number, taskId: number): Promise<{
+  success: boolean
+  message: string
+}> {
   const task = await prisma.banList.findUnique({
     where: { id: taskId },
   })
 
   if (!task || task.userId !== userId) {
-    throw new Error("任务不存在或无权限")
+    return { success: false, message: "任务不存在或无权限" }
   }
 
   await prisma.banList.delete({
     where: { id: taskId },
   })
+
+  return { success: true, message: "删除成功" }
 }
 
 /**

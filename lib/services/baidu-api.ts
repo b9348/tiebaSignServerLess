@@ -320,12 +320,17 @@ export async function signInClient(bduss: string, tiebaName: string, fid: number
 
     const result = await response.json()
 
+    // 添加详细日志
+    console.log(`[Baidu API] Sign-in response for ${tiebaName}:`, JSON.stringify(result))
+
     // 错误代码 160002 表示已签到，可能是字符串或数字
     const errorCode = String(result.error_code || '0')
     if (errorCode === '0' || errorCode === '160002') {
+      console.log(`[Baidu API] Sign-in success for ${tiebaName}, error_code: ${errorCode}`)
       return { success: true }
     }
 
+    console.log(`[Baidu API] Sign-in failed for ${tiebaName}, error_code: ${errorCode}, error_msg: ${result.error_msg}`)
     return {
       success: false,
       errorCode: Number(errorCode),
@@ -371,12 +376,17 @@ export async function signInMobileWeb(bduss: string, tiebaName: string, fid: num
 
     const result = await response.json()
 
+    // 添加详细日志
+    console.log(`[Baidu API] Mobile web sign-in response for ${tiebaName}:`, JSON.stringify(result))
+
     // 错误代码 1101, 1102 表示已签到或签到过快
     const no = Number(result.no || 0)
     if (no === 0 || no === 1101 || no === 1102) {
+      console.log(`[Baidu API] Mobile web sign-in success for ${tiebaName}, no: ${no}`)
       return { success: true }
     }
 
+    console.log(`[Baidu API] Mobile web sign-in failed for ${tiebaName}, no: ${no}, error: ${result.error}`)
     return {
       success: false,
       errorCode: no,
@@ -561,16 +571,27 @@ export async function signInWeb(bduss: string, tiebaName: string, fid: number): 
 
     const pageHtml = await pageResponse.text()
 
+    // 添加日志
+    console.log(`[Baidu API] Web sign-in page for ${tiebaName}, length: ${pageHtml.length}`)
+
+    // 检查是否未登录
+    if (pageHtml.includes("请先登录") || pageHtml.includes("登录百度账号") || !pageHtml.includes(tiebaName)) {
+      console.log(`[Baidu API] Web sign-in failed for ${tiebaName}: Not logged in or invalid BDUSS`)
+      return { success: false, errorCode: -1, errorMsg: "BDUSS失效或未登录" }
+    }
+
     // 检查是否已签到
     if (pageHtml.includes("已签到")) {
+      console.log(`[Baidu API] Web sign-in for ${tiebaName}: Already signed in`)
       return { success: true }
     }
 
     // 提取签到链接
     const signLinkMatch = pageHtml.match(/<td style="text-align:right;"><a href="([^"]+)">签到<\/a><\/td>/)
     if (!signLinkMatch) {
-      // 可能已经签到或页面结构变化
-      return { success: true }
+      // 找不到签到链接，可能是页面结构变化或其他问题
+      console.log(`[Baidu API] Web sign-in failed for ${tiebaName}: Sign-in link not found`)
+      return { success: false, errorCode: -1, errorMsg: "找不到签到链接，可能页面结构已变化" }
     }
 
     // 第二步：执行签到
@@ -599,9 +620,11 @@ export async function signInWeb(bduss: string, tiebaName: string, fid: number): 
     const isSignedIn = verifyHtml.includes("已签到")
 
     if (isSignedIn) {
+      console.log(`[Baidu API] Web sign-in verified success for ${tiebaName}`)
       return { success: true }
     }
 
+    console.log(`[Baidu API] Web sign-in verification failed for ${tiebaName}`)
     return { success: false, errorCode: -1, errorMsg: "签到验证失败" }
   } catch (error) {
     console.error("[Baidu API] Web sign-in error:", error)

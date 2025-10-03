@@ -18,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ruleId:
     const body = await req.json()
     const { enabled } = toggleSchema.parse(body)
 
-    const result = await toggleReviewRule(Number.parseInt(ruleId), enabled)
+    const result = await toggleReviewRule(Number.parseInt(user.id), Number.parseInt(ruleId), enabled)
 
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 })

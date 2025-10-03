@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       message: result.message,
-      count: result.count,
+      count: result.addedCount,
     })
   } catch (error) {
     if (error instanceof z.ZodError) {

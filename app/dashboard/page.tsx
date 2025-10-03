@@ -26,6 +26,7 @@ interface Log {
   name: string
   accountName: string
   status: number
+  latestDay: number
   lastError: string | null
   updatedAt: Date
 }

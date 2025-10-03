@@ -53,6 +53,8 @@ export default function RankPage() {
   const [showAddForm, setShowAddForm] = useState(false)
   const [selectedAccountId, setSelectedAccountId] = useState<string>("")
   const [tiebaName, setTiebaName] = useState("")
+  const [tiebaFid, setTiebaFid] = useState("")
+  const [nid, setNid] = useState("")
   const [adding, setAdding] = useState(false)
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export default function RankPage() {
   }
 
   const handleAddTask = async () => {
-    if (!selectedAccountId || !tiebaName.trim()) {
+    if (!selectedAccountId || !tiebaName.trim() || !tiebaFid.trim() || !nid.trim()) {
       toast({
         variant: "destructive",
         description: "请填写完整信息",
@@ -105,6 +107,8 @@ export default function RankPage() {
         body: JSON.stringify({
           accountId: parseInt(selectedAccountId),
           tiebaName: tiebaName.trim(),
+          tiebaFid: tiebaFid.trim(),
+          nid: nid.trim(),
         }),
       })
 
@@ -120,6 +124,8 @@ export default function RankPage() {
       setShowAddForm(false)
       setSelectedAccountId("")
       setTiebaName("")
+      setTiebaFid("")
+      setNid("")
       fetchData()
     } catch (error) {
       toast({
@@ -270,7 +276,7 @@ export default function RankPage() {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle>添加名人堂任务</CardTitle>
-                <CardDescription>选择账号和贴吧，系统会自动获取名人堂列表</CardDescription>
+                <CardDescription>手动输入名人堂信息（需要贴吧FID和名人堂NID）</CardDescription>
               </div>
               <Button onClick={() => setShowAddForm(!showAddForm)}>
                 <Plus className="h-4 w-4 mr-2" />
@@ -280,6 +286,20 @@ export default function RankPage() {
           </CardHeader>
           {showAddForm && (
             <CardContent>
+              <Alert className="mb-4">
+                <Info className="h-4 w-4" />
+                <AlertDescription>
+                  <div className="space-y-2 text-sm">
+                    <p><strong>如何获取参数：</strong></p>
+                    <ol className="list-decimal list-inside space-y-1 ml-2">
+                      <li>访问 <a href="http://tieba.baidu.com/celebrity/rankHome" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">贴吧名人堂</a></li>
+                      <li>找到想要助攻的名人，点击进入详情页</li>
+                      <li>查看URL，格式为：<code className="bg-gray-100 px-1 rounded">tieba.baidu.com/celebrity/npcDetail?forum_id=FID&npc_id=NID</code></li>
+                      <li>复制URL中的 <code className="bg-gray-100 px-1 rounded">forum_id</code> (贴吧FID) 和 <code className="bg-gray-100 px-1 rounded">npc_id</code> (名人堂NID)</li>
+                    </ol>
+                  </div>
+                </AlertDescription>
+              </Alert>
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label htmlFor="account">选择账号</Label>
@@ -304,6 +324,26 @@ export default function RankPage() {
                     placeholder="例如：李毅"
                     value={tiebaName}
                     onChange={(e) => setTiebaName(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="fid">贴吧FID (forum_id)</Label>
+                  <Input
+                    id="fid"
+                    placeholder="例如：280050"
+                    value={tiebaFid}
+                    onChange={(e) => setTiebaFid(e.target.value)}
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label htmlFor="nid">名人堂NID (npc_id)</Label>
+                  <Input
+                    id="nid"
+                    placeholder="例如：2257282262"
+                    value={nid}
+                    onChange={(e) => setNid(e.target.value)}
                   />
                 </div>
 

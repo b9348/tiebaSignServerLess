@@ -27,6 +27,7 @@ model User {
   baiduAccounts BaiduAccount[]
   tiebas        Tieba[]
   userOptions   UserOption[]
+  growthTasks   GrowthTask[]
 
   @@map("users")
 }
@@ -42,8 +43,9 @@ model BaiduAccount {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tiebas Tieba[]
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tiebas      Tieba[]
+  growthTasks GrowthTask[]
 
   @@index([userId])
   @@index([portrait])
@@ -90,7 +92,7 @@ model CronJob {
 
 // System Option Model
 model SystemOption {
-  name  String @id @db.VarChar(255)
+  name  String @id @db.VarChar(100)
   value String @db.Text
 
   @@map("options")
@@ -105,6 +107,7 @@ model UserOption {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@unique([userId, name], name: "userId_name")
   @@index([userId])
   @@index([name])
   @@map("users_options")
@@ -204,4 +207,23 @@ model ReviewLog {
   @@map("review_logs")
 }
 
+// Growth Task Model - 用户成长任务
+model GrowthTask {
+  id        Int       @id @default(autoincrement())
+  userId    Int       @map("uid")
+  accountId Int       @map("pid")
+  status    String?   @db.Text // JSON格式存储任务执行状态
+  log       String?   @db.Text // 执行日志
+  lastRun   Int       @default(0) @map("date") // 最后执行时间戳
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account BaiduAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([accountId])
+  @@index([lastRun])
+  @@map("growth_tasks")
+}
 

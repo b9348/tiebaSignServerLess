@@ -198,36 +198,49 @@ export async function getUserReviewRules(userId: number) {
 /**
  * 删除审查规则
  */
-export async function deleteReviewRule(userId: number, ruleId: number) {
+export async function deleteReviewRule(userId: number, ruleId: number): Promise<{
+  success: boolean
+  message: string
+}> {
   const rule = await prisma.reviewRule.findUnique({
     where: { id: ruleId },
   })
 
   if (!rule || rule.userId !== userId) {
-    throw new Error("规则不存在或无权限")
+    return { success: false, message: "规则不存在或无权限" }
   }
 
   await prisma.reviewRule.delete({
     where: { id: ruleId },
   })
+
+  return { success: true, message: "删除成功" }
 }
 
 /**
  * 切换规则启用状态
  */
-export async function toggleReviewRule(userId: number, ruleId: number, enabled: boolean) {
+export async function toggleReviewRule(userId: number, ruleId: number, enabled: boolean): Promise<{
+  success: boolean
+  message: string
+}> {
   const rule = await prisma.reviewRule.findUnique({
     where: { id: ruleId },
   })
 
   if (!rule || rule.userId !== userId) {
-    throw new Error("规则不存在或无权限")
+    return { success: false, message: "规则不存在或无权限" }
   }
 
   await prisma.reviewRule.update({
     where: { id: ruleId },
     data: { enabled },
   })
+
+  return {
+    success: true,
+    message: enabled ? "规则已启用" : "规则已禁用",
+  }
 }
 
 /**

@@ -10,7 +10,7 @@ export async function DELETE(req: Request, { params }: { params: Promise<{ ruleI
     }
 
     const { ruleId } = await params
-    const result = await deleteReviewRule(Number.parseInt(ruleId))
+    const result = await deleteReviewRule(Number.parseInt(user.id), Number.parseInt(ruleId))
 
     if (!result.success) {
       return NextResponse.json({ error: result.message }, { status: 400 })

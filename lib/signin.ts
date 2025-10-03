@@ -217,6 +217,7 @@ export async function getRecentSignInLogs(userId: number, limit = 10) {
     name: tieba.name,
     accountName: tieba.account.name,
     status: tieba.status,
+    latestDay: tieba.latestDay,
     lastError: tieba.lastError,
     updatedAt: tieba.updatedAt,
   }))

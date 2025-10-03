@@ -7,6 +7,7 @@ interface Log {
   name: string
   accountName: string
   status: number
+  latestDay: number
   lastError: string | null
   updatedAt: Date
 }
@@ -16,8 +17,12 @@ interface RecentLogsProps {
 }
 
 export function RecentLogs({ logs }: RecentLogsProps) {
-  const getStatusBadge = (status: number) => {
-    if (status === 1) {
+  const getStatusBadge = (log: Log) => {
+    // 获取今天的日期（YYYYMMDD格式）
+    const today = Number.parseInt(new Date().toISOString().slice(0, 10).replace(/-/g, ""))
+
+    // 只有 status === 1 且 latestDay === 今天 才是真正的成功
+    if (log.status === 1 && log.latestDay === today) {
       return (
         <Badge variant="default" className="gap-1 bg-green-600">
           <CheckCircle2 className="h-3 w-3" />
@@ -26,7 +31,8 @@ export function RecentLogs({ logs }: RecentLogsProps) {
       )
     }
 
-    if (status === 2) {
+    // status === 2 或者 (status === 1 但 latestDay !== 今天) 都是失败
+    if (log.status === 2 || (log.status === 1 && log.latestDay !== today)) {
       return (
         <Badge variant="destructive" className="gap-1">
           <XCircle className="h-3 w-3" />
@@ -35,6 +41,7 @@ export function RecentLogs({ logs }: RecentLogsProps) {
       )
     }
 
+    // status === 0 是待签到
     return (
       <Badge variant="secondary" className="gap-1">
         <Clock className="h-3 w-3" />
@@ -62,7 +69,7 @@ export function RecentLogs({ logs }: RecentLogsProps) {
                   {log.lastError && <p className="text-xs text-destructive">{log.lastError}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-1">
-                  {getStatusBadge(log.status)}
+                  {getStatusBadge(log)}
                   <p className="text-xs text-muted-foreground">
                     {new Date(log.updatedAt).toLocaleTimeString("zh-CN", {
                       hour: "2-digit",

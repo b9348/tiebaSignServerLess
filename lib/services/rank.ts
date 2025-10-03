@@ -15,46 +15,26 @@ interface RankInfo {
 
 /**
  * 获取贴吧名人堂列表
+ * 注意：百度的动态获取API已失效，改为手动输入模式
+ * 用户需要手动输入NID（名人堂ID）
  */
 async function getTiebaRankList(tiebaName: string, bduss: string): Promise<RankInfo[]> {
-  try {
-    const response = await fetch(`https://tieba.baidu.com/mo/q/celebrity/getRankList?kw=${encodeURIComponent(tiebaName)}`, {
-      headers: {
-        Cookie: `BDUSS=${bduss}`,
-        "User-Agent":
-          "Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-      },
-    })
-
-    const data = await response.json()
-
-    if (data.error_code !== "0") {
-      return []
-    }
-
-    const ranks: RankInfo[] = []
-    if (data.data?.rank_list) {
-      for (const rank of data.data.rank_list) {
-        ranks.push({
-          nid: rank.nid,
-          name: rank.name,
-          tieba: tiebaName,
-          fid: data.data.forum_id || "",
-        })
-      }
-    }
-
-    return ranks
-  } catch (error) {
-    console.error("获取名人堂列表失败:", error)
-    return []
-  }
+  // 百度的getRankList API已经失效，返回HTML而不是JSON
+  // 参考PHP版本，使用静态列表或手动输入
+  console.warn("名人堂列表获取功能已废弃，请使用手动添加模式")
+  return []
 }
 
 /**
  * 执行名人堂助攻
+ * 参考PHP版本：http://tieba.baidu.com/celebrity/submit/support
  */
-async function executeRankSupport(nid: string, bduss: string, stoken?: string): Promise<{
+async function executeRankSupport(
+  nid: string,
+  fid: string,
+  bduss: string,
+  stoken?: string
+): Promise<{
   success: boolean
   message: string
 }> {
@@ -64,23 +44,30 @@ async function executeRankSupport(nid: string, bduss: string, stoken?: string): 
       return { success: false, message: "获取TBS失败" }
     }
 
-    const response = await fetch("https://tieba.baidu.com/mo/q/celebrity/support", {
+    // 使用PHP版本的API端点和参数格式
+    const response = await fetch("http://tieba.baidu.com/celebrity/submit/support", {
       method: "POST",
       headers: {
         Cookie: `BDUSS=${bduss}${stoken ? `; STOKEN=${stoken}` : ""}`,
         "Content-Type": "application/x-www-form-urlencoded",
-        "User-Agent":
-          "Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        Referer: "http://tieba.baidu.com/",
       },
-      body: `nid=${nid}&tbs=${tbs}`,
+      body: `tbs=${tbs}&forum_id=${fid}&npc_id=${nid}`,
     })
 
     const data = await response.json()
 
-    if (data.error_code === "0") {
+    // PHP版本使用 'no' 字段判断结果
+    // 0: 成功, 3110004: 未关注贴吧, 2280006: 今日已助攻
+    if (data.no === 0) {
       return { success: true, message: "助攻成功" }
+    } else if (data.no === 3110004) {
+      return { success: false, message: "你还未关注当前吧，请先关注" }
+    } else if (data.no === 2280006) {
+      return { success: false, message: "今日已助攻过了" }
     } else {
-      return { success: false, message: data.error_msg || "助攻失败" }
+      return { success: false, message: data.error?.usermsg || `助攻失败 (错误码: ${data.no})` }
     }
   } catch (error) {
     console.error("执行名人堂助攻失败:", error)
@@ -89,16 +76,18 @@ async function executeRankSupport(nid: string, bduss: string, stoken?: string): 
 }
 
 /**
- * 为用户添加名人堂任务
+ * 为用户添加名人堂任务（手动模式）
+ * 用户需要手动输入NID和贴吧FID
  */
 export async function addRankTask(
   userId: number,
   accountId: number,
-  tiebaName: string
+  tiebaName: string,
+  tiebaFid: string,
+  nid: string
 ): Promise<{
   success: boolean
   message: string
-  count?: number
 }> {
   const account = await prisma.baiduAccount.findUnique({
     where: { id: accountId },
@@ -108,44 +97,35 @@ export async function addRankTask(
     return { success: false, message: "账号不存在或无权限" }
   }
 
-  // 获取该贴吧的名人堂列表
-  const ranks = await getTiebaRankList(tiebaName, account.bduss)
+  // 检查是否已存在
+  const existing = await prisma.rankTask.findFirst({
+    where: {
+      userId,
+      accountId,
+      nid,
+    },
+  })
 
-  if (ranks.length === 0) {
-    return { success: false, message: "该贴吧没有名人堂或获取失败" }
+  if (existing) {
+    return { success: false, message: "该名人堂任务已存在" }
   }
 
-  // 批量添加任务
-  let addedCount = 0
-  for (const rank of ranks) {
-    const existing = await prisma.rankTask.findFirst({
-      where: {
-        userId,
-        accountId,
-        nid: rank.nid,
-      },
-    })
-
-    if (!existing) {
-      await prisma.rankTask.create({
-        data: {
-          userId,
-          accountId,
-          tiebaName: rank.tieba,
-          tiebaFid: rank.fid,
-          nid: rank.nid,
-          status: 0,
-          lastRun: 0,
-        },
-      })
-      addedCount++
-    }
-  }
+  // 创建任务
+  await prisma.rankTask.create({
+    data: {
+      userId,
+      accountId,
+      tiebaName,
+      tiebaFid,
+      nid,
+      status: 0,
+      lastRun: 0,
+    },
+  })
 
   return {
     success: true,
-    message: `成功添加${addedCount}个名人堂任务`,
-    count: addedCount,
+    message: "成功添加名人堂任务",
   }
 }
 
@@ -162,18 +142,23 @@ export async function getUserRankTasks(userId: number) {
 /**
  * 删除名人堂任务
  */
-export async function deleteRankTask(userId: number, taskId: number) {
+export async function deleteRankTask(userId: number, taskId: number): Promise<{
+  success: boolean
+  message: string
+}> {
   const task = await prisma.rankTask.findUnique({
     where: { id: taskId },
   })
 
   if (!task || task.userId !== userId) {
-    throw new Error("任务不存在或无权限")
+    return { success: false, message: "任务不存在或无权限" }
   }
 
   await prisma.rankTask.delete({
     where: { id: taskId },
   })
+
+  return { success: true, message: "删除成功" }
 }
 
 /**
@@ -199,7 +184,7 @@ export async function executeRankTask(taskId: number): Promise<{
     return { success: false, message: "账号不存在" }
   }
 
-  const result = await executeRankSupport(task.nid, account.bduss, account.stoken || undefined)
+  const result = await executeRankSupport(task.nid, task.tiebaFid, account.bduss, account.stoken || undefined)
 
   // 更新任务状态
   await prisma.rankTask.update({

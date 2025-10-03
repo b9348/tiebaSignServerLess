@@ -273,7 +273,10 @@ export async function executeLotteryCron(): Promise<string> {
 /**
  * 切换用户的抽奖功能
  */
-export async function toggleLotteryEnabled(userId: number, enabled: boolean) {
+export async function toggleLotteryEnabled(userId: number, enabled: boolean): Promise<{
+  success: boolean
+  message: string
+}> {
   const existing = await prisma.userOption.findFirst({
     where: {
       userId,
@@ -294,6 +297,11 @@ export async function toggleLotteryEnabled(userId: number, enabled: boolean) {
         value: enabled ? "1" : "0",
       },
     })
+  }
+
+  return {
+    success: true,
+    message: enabled ? "抽奖功能已启用" : "抽奖功能已禁用",
   }
 }
 
