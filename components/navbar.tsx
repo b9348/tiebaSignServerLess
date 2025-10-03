@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { User, LogOut, Settings, Shield } from "lucide-react"
+import { User, LogOut, Settings, Shield, Puzzle } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export function Navbar() {
@@ -23,6 +23,13 @@ export function Navbar() {
     { href: "/dashboard", label: "仪表盘" },
     { href: "/baidu-accounts", label: "百度账号" },
     { href: "/tieba", label: "贴吧管理" },
+  ]
+
+  const pluginItems = [
+    { href: "/plugins/lottery", label: "🎰 知道商城抽奖" },
+    { href: "/plugins/rank", label: "🏆 名人堂助攻" },
+    { href: "/plugins/ban", label: "🚫 云封禁 [吧务]" },
+    { href: "/plugins/review", label: "🔍 云审查 [吧务]" },
   ]
 
   const adminItems = [
@@ -57,6 +64,24 @@ export function Navbar() {
                   {item.label}
                 </Link>
               ))}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className={cn("gap-2", pathname.startsWith("/plugins") && "bg-accent text-accent-foreground")}
+                  >
+                    <Puzzle className="h-4 w-4" />
+                    插件功能
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  {pluginItems.map((item) => (
+                    <DropdownMenuItem key={item.href} asChild>
+                      <Link href={item.href}>{item.label}</Link>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               {isAdmin && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

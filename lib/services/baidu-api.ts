@@ -140,28 +140,30 @@ export async function getUserTiebaList(
 
     const result = await response.json()
 
-    // Log full response for debugging
-    console.log("[Baidu API] Full response:", JSON.stringify(result, null, 2))
-
-    // 不检查 is_login 字段，因为它可能不可靠
-    // PHP 版本也没有检查这个字段，只检查 like_forum.list 是否存在
-    // 参考：Tieba-Cloud-Sign/lib/class.misc.php line 585
-
     // Check if response is valid
     if (!result || !result.data) {
       console.error("[Baidu API] Invalid response structure:", result)
       throw new Error("获取贴吧列表失败：响应格式错误")
     }
 
-    // Use like_forum.list - 如果不存在，可能是没有关注的贴吧，或者 BDUSS 无效
+    // Use like_forum.list - 如果不存在，可能是没有关注的贴吧
+    // 参考 PHP 版本：Tieba-Cloud-Sign/lib/class.misc.php line 585
+    // PHP 版本不检查 is_login 字段，只检查 like_forum.list 是否存在
     const forumList = result.data?.like_forum?.list
     if (!forumList || !Array.isArray(forumList)) {
-      // 检查是否有 user_info 且 is_login 为 0，这种情况下才报 BDUSS 无效
-      if (result.data?.user_info?.is_login === 0) {
-        console.error("[Baidu API] User not logged in (BDUSS invalid):", result.data.user_info)
-        throw new Error("BDUSS无效或已过期，请重新绑定账号")
-      }
       console.log("[Baidu API] No like_forum.list, user may have no followed forums")
+
+      // 如果连 data 都没有，说明请求完全失败
+      if (!result.data) {
+        throw new Error("获取贴吧列表失败：响应数据为空")
+      }
+
+      // 如果有明确的错误信息，抛出错误
+      if (result.error_code && result.error_code !== '0') {
+        throw new Error(`获取贴吧列表失败：${result.error_msg || '未知错误'}`)
+      }
+
+      // 否则返回空数组（用户可能没有关注任何贴吧）
       return []
     }
 
@@ -447,8 +449,11 @@ export async function pollQRCodeStatus(
     const jsonText = text.replace(/^\(|\)$/g, "")
     const responseParse = JSON.parse(jsonText)
 
+    // 参考 PHP 版本：errno 不等于 0 时需要更换二维码
+    // Tieba-Cloud-Sign/lib/class.misc.php line 655-671
     if (responseParse.errno !== 0) {
-      return { error: responseParse.errno, msg: "QR Code Error" }
+      console.log("[Baidu API] QR code error, errno:", responseParse.errno)
+      return { error: responseParse.errno, msg: "二维码已过期，请刷新" }
     }
 
     const channelV = JSON.parse(responseParse.channel_v)
@@ -476,36 +481,49 @@ export async function pollQRCodeStatus(
     const bdussData = JSON.parse(bdussText)
 
     if (bdussData.code === "110000") {
-      // 解析 STOKEN
+      // 获取 BDUSS - 参考 PHP 版本处理逻辑
+      let bduss = bdussData.data.session.bduss
+
+      // PHP 版本会检查 BDUSS 中是否有 | 字符，如果有则只取前面部分
+      // 参考：Tieba-Cloud-Sign/lib/class.misc.php line 469-474
+      const pipePos = bduss.indexOf('|')
+      if (pipePos !== -1) {
+        bduss = bduss.substring(0, pipePos)
+        console.log("[Baidu API] BDUSS contains pipe character, truncated to:", bduss.substring(0, 50) + "...")
+      }
+
+      // 解析 STOKEN - 参考 PHP 版本
+      // Tieba-Cloud-Sign/lib/class.misc.php line 679-688
       const stokenList = bdussData.data.session.stokenList
       const stokenMap: Record<string, string> = {}
 
-      // 处理 stokenList 可能是字符串或数组的情况
-      let stokenArray: string[]
-      if (typeof stokenList === "string") {
-        // stokenList 格式: "&quot;tb#xxx&quot;,&quot;other#yyy&quot;"
-        const stokenStr = stokenList.replace(/&quot;/g, '"')
-        stokenArray = JSON.parse(`[${stokenStr}]`)
-      } else if (Array.isArray(stokenList)) {
-        stokenArray = stokenList
-      } else {
-        stokenArray = []
-      }
+      try {
+        // PHP: json_decode(str_replace("&quot;", '"', $stokenList), true)
+        const stokenStr = typeof stokenList === "string" ? stokenList.replace(/&quot;/g, '"') : JSON.stringify(stokenList)
+        const stokenArray = JSON.parse(stokenStr)
 
-      for (const item of stokenArray) {
-        if (typeof item === "string") {
-          const match = item.match(/(\w+)#(.*)/)
-          if (match) {
-            stokenMap[match[1]] = match[2]
+        if (Array.isArray(stokenArray)) {
+          for (const item of stokenArray) {
+            if (typeof item === "string") {
+              // PHP: preg_match("/([\w]+)#(.*)/", $stoken, $tmpStoken)
+              const match = item.match(/(\w+)#(.*)/)
+              if (match) {
+                stokenMap[match[1]] = match[2]
+              }
+            }
           }
         }
+      } catch (error) {
+        console.error("[Baidu API] Error parsing stokenList:", error)
       }
+
+      const tbStoken = stokenMap.tb || null
 
       return {
         error: 0,
         msg: "Success",
-        bduss: bdussData.data.session.bduss,
-        stoken: stokenMap.tb || "",
+        bduss: bduss,
+        stoken: tbStoken || undefined,
       }
     }
 

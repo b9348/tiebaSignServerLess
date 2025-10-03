@@ -48,7 +48,8 @@ export async function signInTieba(
 }
 
 export async function performSignIn(userId: number, tiebaId?: number) {
-  const today = new Date().getDate()
+  // 使用 YYYYMMDD 格式的日期，避免跨月问题
+  const today = Number.parseInt(new Date().toISOString().slice(0, 10).replace(/-/g, ""))
 
   // Get tiebas to sign in
   const where: any = {
@@ -137,7 +138,7 @@ export async function performSignIn(userId: number, tiebaId?: number) {
 }
 
 export async function getSignInStats(userId: number) {
-  const today = new Date().getDate()
+  const today = Number.parseInt(new Date().toISOString().slice(0, 10).replace(/-/g, ""))
 
   const total = await prisma.tieba.count({
     where: { userId, ignored: false },
@@ -167,7 +168,7 @@ export async function getSignInStats(userId: number) {
   for (let i = 6; i >= 0; i--) {
     const date = new Date()
     date.setDate(date.getDate() - i)
-    const day = date.getDate()
+    const day = Number.parseInt(date.toISOString().slice(0, 10).replace(/-/g, ""))
 
     const count = await prisma.tieba.count({
       where: {

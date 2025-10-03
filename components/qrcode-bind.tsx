@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,9 @@ export function QRCodeBind({ onSuccess }: QRCodeBindProps) {
   const [loading, setLoading] = useState(false)
   const [polling, setPolling] = useState(false)
   const [status, setStatus] = useState<string>("")
+
+  // 用于停止轮询的标志
+  const stopPollingRef = useRef(false)
 
   // 获取二维码
   const fetchQRCode = async () => {
@@ -46,11 +49,18 @@ export function QRCodeBind({ onSuccess }: QRCodeBindProps) {
 
   // 轮询检查扫码状态
   const startPolling = async (sign: string) => {
+    stopPollingRef.current = false
     setPolling(true)
     let attempts = 0
     const maxAttempts = 60 // 最多轮询 60 次（约 2 分钟）
 
     const poll = async () => {
+      // 检查是否需要停止轮询
+      if (stopPollingRef.current) {
+        console.log("[QRCode] Polling stopped by cleanup")
+        return
+      }
+
       if (attempts >= maxAttempts) {
         setPolling(false)
         setStatus("二维码已过期，请刷新")
@@ -67,6 +77,11 @@ export function QRCodeBind({ onSuccess }: QRCodeBindProps) {
         })
 
         const data = await response.json()
+
+        // 再次检查是否需要停止
+        if (stopPollingRef.current) {
+          return
+        }
 
         if (data.status === "waiting") {
           setStatus("等待扫码...")
@@ -89,6 +104,11 @@ export function QRCodeBind({ onSuccess }: QRCodeBindProps) {
           })
         }
       } catch (error) {
+        // 如果组件已卸载，忽略错误
+        if (stopPollingRef.current) {
+          return
+        }
+
         setPolling(false)
         setStatus("轮询失败")
         toast({
@@ -105,6 +125,13 @@ export function QRCodeBind({ onSuccess }: QRCodeBindProps) {
   // 组件加载时自动获取二维码
   useEffect(() => {
     fetchQRCode()
+
+    // Cleanup: 组件卸载或 tab 切换时停止轮询
+    return () => {
+      stopPollingRef.current = true
+      setPolling(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   return (

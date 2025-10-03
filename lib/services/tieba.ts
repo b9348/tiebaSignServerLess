@@ -171,6 +171,9 @@ async function refreshSingleAccount(userId: number, accountId: number) {
   let hasMore = true
 
   try {
+    console.log(`[refreshSingleAccount] Account ${accountId}: BDUSS length=${account.bduss.length}, STOKEN=${account.stoken ? 'yes' : 'no'}`)
+    console.log(`[refreshSingleAccount] BDUSS preview: ${account.bduss.substring(0, 50)}...`)
+
     while (hasMore) {
       // Get tieba list from Baidu API
       const tiebaList = await getUserTiebaList(account.bduss, account.stoken, page)
@@ -234,9 +237,17 @@ async function refreshSingleAccount(userId: number, accountId: number) {
       }
     }
 
+    // 如果没有添加任何贴吧，给出友好提示
+    let message = ""
+    if (addedCount === 0 && skippedCount === 0) {
+      message = "该账号暂未关注任何贴吧，请先在百度贴吧 APP 或网页版关注一些贴吧后再刷新"
+    } else {
+      message = `成功添加 ${addedCount} 个贴吧${skippedCount > 0 ? `，跳过 ${skippedCount} 个已存在的贴吧` : ""}`
+    }
+
     return {
       success: true,
-      message: `成功添加 ${addedCount} 个贴吧${skippedCount > 0 ? `，跳过 ${skippedCount} 个已存在的贴吧` : ""}`,
+      message,
       added: addedCount,
       skipped: skippedCount,
     }

@@ -30,14 +30,22 @@ export async function POST(req: Request) {
     }
 
     if (result.error !== 0 || !result.bduss) {
+      console.error("[QRCode] Poll failed:", result)
       return NextResponse.json({ status: "error", message: result.msg || "扫码失败" }, { status: 400 })
     }
+
+    console.log("[QRCode] Got BDUSS, length:", result.bduss.length)
+    console.log("[QRCode] BDUSS preview:", result.bduss.substring(0, 50) + "...")
+    console.log("[QRCode] STOKEN:", result.stoken ? `yes (${result.stoken.substring(0, 20)}...)` : "no")
 
     // 获取用户信息
     const userInfo = await getBaiduUserInfo(result.bduss)
     if (!userInfo) {
+      console.error("[QRCode] Failed to get user info with BDUSS")
       return NextResponse.json({ status: "error", message: "获取用户信息失败，BDUSS 可能无效" }, { status: 400 })
     }
+
+    console.log("[QRCode] Got user info:", userInfo.nameShow, "portrait:", userInfo.portrait)
 
     // 检查是否已存在相同的账号
     const existing = await prisma.baiduAccount.findFirst({
@@ -79,6 +87,8 @@ export async function POST(req: Request) {
         portrait: userInfo.portrait,
       },
     })
+
+    console.log("[QRCode] Created new account:", account.id, account.name)
 
     return NextResponse.json({
       status: "success",
